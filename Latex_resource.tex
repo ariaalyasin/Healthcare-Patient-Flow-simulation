@@ -1,0 +1,513 @@
+\documentclass[aspectratio=169]{beamer} 
+
+% --- PACKAGES ---
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amsfonts, amssymb, bm}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{shapes, arrows, positioning, calc}
+
+% --- THEME ---
+\usetheme{Madrid}
+\usecolortheme{beaver} 
+
+% --- CUSTOM COLORS ---
+\definecolor{theorycolor}{rgb}{0.1, 0.1, 0.6}
+\definecolor{todocolor}{rgb}{0.8, 0.1, 0.1}
+
+% --- META INFO ---
+\title[Patient Flow Optimization]{Stochastic Optimization of Healthcare Patient Flow}
+\subtitle{Theory, Mathematical Modeling, and Discrete Event Simulation}
+\author[Aria \& Friend]{Aria Alyasin-401100303 \and Sina Daneshgar-401100369}
+\institute{Seminar on Systems Modeling}
+\date{\today}
+
+\begin{document}
+
+% ========================================
+% SLIDE 1: TITLE
+% ========================================
+\begin{frame}
+  \titlepage
+\end{frame}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% PART 1: ARIA'S PART (THEORY) - 7 SLIDES
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% ========================================
+% SLIDE 2: PROBLEM & CONTEXT
+% ========================================
+\begin{frame}{The Healthcare Queueing Crisis}
+    \begin{columns}
+        \column{0.55\textwidth}
+        \textbf{The Paradox:}
+        \begin{itemize}
+            \item Hospitals must operate near capacity (Cost efficiency)
+            \item High capacity $\to$ Exponential wait time growth
+        \end{itemize}
+        
+        \vspace{0.5em}
+        \textbf{System Variables:}
+        \begin{itemize}
+            \item $\lambda$: Arrival rate (Patients/Hr)
+            \item $\mu$: Service rate (Patients/Hr)
+            \item $c$: Number of servers (Doctors)
+            \item $\rho = \lambda/(c\mu)$: Utilization
+        \end{itemize}
+        
+        \column{0.45\textwidth}
+        \begin{alertblock}{Goal}
+            Find the "sweet spot" where $\rho$ is high but wait time $W_q$ stays safe.
+        \end{alertblock}
+        
+        \vspace{0.5em}
+        \textbf{Our Approach:}
+        \begin{enumerate}
+            \item Mathematical modeling (M/G/c)
+            \item Discrete Event Simulation
+            \item Experimental analysis
+        \end{enumerate}
+    \end{columns}
+\end{frame}
+
+% ========================================
+% SLIDE 3: M/G/c MODEL + LITTLE'S LAW
+% ========================================
+\begin{frame}{Mathematical Framework: $M/G/c$ Queueing System}
+    \begin{block}{Kendall's Notation: $M / G / c$}
+        \begin{itemize}
+            \item \textbf{M (Markovian):} Poisson arrivals, $f(t) = \lambda e^{-\lambda t}$
+            \item \textbf{G (General):} Service times follow Log-Normal/Erlang (Non-memoryless)
+            \item \textbf{c:} Multi-server system (Parallel treatment rooms)
+        \end{itemize}
+    \end{block}
+    
+    \vspace{0.5em}
+    \textbf{Fundamental Performance Metrics:}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \begin{itemize}
+            \item \textbf{Little's Law:} $L = \lambda W$
+            \item $W = W_q + W_s$ (Wait + Service)
+            \item Utilization: $\rho = \frac{\lambda}{c\mu}$
+        \end{itemize}
+        
+        \column{0.5\textwidth}
+        \begin{alertblock}{Stability Condition}
+            $\rho < 1$ required, otherwise queue $\to \infty$
+        \end{alertblock}
+    \end{columns}
+\end{frame}
+
+% ========================================
+% SLIDE 4: KINGMAN'S FORMULA
+% ========================================
+\begin{frame}{Why Variability Kills Efficiency: Kingman's Formula}
+    \textbf{Expected Wait Time in Queue:}
+    \begin{equation*}
+        \mathbb{E}[W_q] \approx \underbrace{\left( \frac{\rho}{1-\rho} \right)}_{\text{Utilization Effect}} \cdot \underbrace{\left( \frac{C_a^2 + C_s^2}{2} \right)}_{\text{Variability Penalty}} \cdot \underbrace{\frac{1}{\mu}}_{\text{Service Time}}
+    \end{equation*}
+    
+    \vspace{1em}
+    \textbf{Key Insights:}
+    \begin{itemize}
+        \item \textbf{Hockey-stick curve:} $(1-\rho)$ in denominator $\to$ As $\rho \to 1$, $W_q \to \infty$
+        \item \textbf{Variability matters:} $C_a, C_s$ = Coefficients of Variation ($\sigma/\mu$)
+        \item Even with constant $\rho$, high variability (trauma cases) increases wait time
+        \item \textbf{Mathematical proof} of the healthcare paradox
+    \end{itemize}
+\end{frame}
+
+% ========================================
+% SLIDE 5: STOCHASTIC PROCESSES
+% ========================================
+\begin{frame}{Stochastic Processes: Arrivals \& Service Times}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \textbf{Poisson Arrival Process:}
+        \begin{itemize}
+            \item Random, independent arrivals
+            \item Number in time $t$:
+            \[ P(N(t)=k) = \frac{(\lambda t)^k e^{-\lambda t}}{k!} \]
+            \item Inter-arrival: $T \sim \text{Exp}(\lambda)$
+            \item $\mathbb{E}[T] = 1/\lambda$
+        \end{itemize}
+        
+        \column{0.5\textwidth}
+        \textbf{Service Time Distributions:}
+        \begin{itemize}
+            \item \textbf{Log-Normal:} Right-skewed, $C_s > 1$
+            \begin{itemize}
+                \item Models complex cases
+            \end{itemize}
+            \item \textbf{Erlang-$k$:} Lower variance, $C_s = 1/\sqrt{k}$
+            \begin{itemize}
+                \item Sum of $k$ exponentials
+            \end{itemize}
+            \item \textbf{Exponential:} Memoryless, $C_s = 1$
+        \end{itemize}
+        
+        \vspace{0.5em}
+        \textit{Choice affects wait time predictions!}
+    \end{columns}
+\end{frame}
+
+% ========================================
+% SLIDE 6: DES THEORY
+% ========================================
+\begin{frame}{Discrete Event Simulation (DES): The Solution}
+    \textbf{Why Analytical Models Fail:}
+    \begin{itemize}
+        \item Non-stationary arrivals: $\lambda(t)$ changes hourly (Day vs. Night)
+        \item Resource dependencies: Need Doctor AND Bed simultaneously
+        \item Priority queuing: Triage-based, not FIFO
+        \item Finite capacity: Balking, reneging
+    \end{itemize}
+    
+    \vspace{0.5em}
+    \begin{block}{DES Logic}
+        System state changes only at discrete \textbf{events} (not continuous time).
+    \end{block}
+    
+    \begin{center}
+    \begin{tikzpicture}[node distance=1.5cm, auto, scale=0.65, transform shape]
+        \node [draw, rectangle, fill=blue!10] (e1) {Arrival};
+        \node [draw, rectangle, right=of e1, fill=blue!10] (e2) {Triage Start};
+        \node [draw, rectangle, right=of e2, fill=blue!10] (e3) {Treatment Start};
+        \node [draw, rectangle, right=of e3, fill=blue!10] (e4) {Departure};
+        
+        \draw [->, thick] (e1) -- (e2);
+        \draw [->, thick] (e2) -- (e3);
+        \draw [->, thick] (e3) -- (e4);
+        
+        \draw [|->, thick] (-1,-1) -- (10,-1) node[right]{Time};
+        \node at (4.5, -1.8) {Clock "jumps" between events};
+    \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+% ========================================
+% SLIDE 7: RANDOM VARIATE GENERATION
+% ========================================
+\begin{frame}{Mathematical Implementation Details}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \textbf{Random Variate Generation:}
+        \begin{block}{Inverse Transform}
+            If $U \sim \text{Uniform}(0,1)$, then:
+            \[ X = F^{-1}(U) \]
+            has CDF $F$.
+        \end{block}
+        
+        \textbf{Example (Exponential):}
+        \begin{align*}
+            U &= 1 - e^{-\lambda X} \\
+            X &= -\frac{\ln(U)}{\lambda}
+        \end{align*}
+        
+        \column{0.5\textwidth}
+        \textbf{Validation Framework:}
+        \begin{enumerate}
+            \item \textbf{Verification:} Code correctness
+            \item \textbf{Conceptual:} Model $\leftrightarrow$ Reality
+            \item \textbf{Operational:} Output vs. data
+        \end{enumerate}
+        
+        \vspace{0.5em}
+        \textbf{Statistical Tests:}
+        \begin{itemize}
+            \item Little's Law: $L \stackrel{?}{=} \lambda W$
+            \item Kingman's accuracy check
+            \item Confidence intervals (95\%)
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% ========================================
+% SLIDE 8: TRANSITION TO IMPLEMENTATION
+% ========================================
+\begin{frame}{From Theory to Code}
+    \begin{center}
+        \textbf{Theoretical Foundation Established:}
+    \end{center}
+    
+    \begin{itemize}
+        \item ✅ Formalized ED as $M/G/c$ queueing system
+        \item ✅ Derived performance metrics (Little's Law, Kingman)
+        \item ✅ Defined stochastic processes (Poisson, General service)
+        \item ✅ Designed DES framework with event scheduling
+        \item ✅ Established validation methodology
+    \end{itemize}
+    
+    \vspace{1em}
+    \begin{alertblock}{Next: Practical Implementation}
+        My colleague will demonstrate how these mathematical concepts translate into executable Python/SimPy code and present experimental results.
+    \end{alertblock}
+\end{frame}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% PART 2: FRIEND'S PART (PRACTICAL) - 7 SLIDES
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% ========================================
+% SLIDE 9: SOFTWARE ARCHITECTURE
+% ========================================
+\begin{frame}{Part 2: Software Architecture \& Tools}
+    \begin{center}
+        \textcolor{todocolor}{[TODO: Tool selection rationale \& architecture diagram]}
+    \end{center}
+    
+    \vspace{1em}
+    \textbf{Discussion Points:}
+    \begin{itemize}
+        \item Why Python + SimPy? (vs. AnyLogic/Arena)
+        \item Object-oriented design:
+        \begin{itemize}
+            \item \texttt{class Patient}: Attributes (arrival time, priority, service time)
+            \item \texttt{class EmergencyDepartment}: Resources (doctors, beds)
+            \item \texttt{def patient\_flow()}: Process generator
+        \end{itemize}
+        \item Event scheduling mechanism
+        \item Integration with NumPy/Pandas/Matplotlib
+    \end{itemize}
+    
+    \vspace{0.5em}
+    \textit{Expected: UML diagram or code structure flowchart}
+\end{frame}
+
+% ========================================
+% SLIDE 10: CODE IMPLEMENTATION
+% ========================================
+\begin{frame}[fragile]{Core Implementation: Key Code Snippets}
+    \begin{center}
+        \textcolor{todocolor}{[TODO: Insert 2-3 critical code snippets]}
+    \end{center}
+    
+    \vspace{1em}
+    \textbf{Essential Components to Show:}
+    \begin{enumerate}
+        \item \textbf{Arrival Generator:}
+        \begin{itemize}
+            \item Poisson process: \texttt{random.expovariate(lambda)}
+            \item Patient creation loop
+        \end{itemize}
+        
+        \item \textbf{Resource Management:}
+        \begin{itemize}
+            \item \texttt{with ed.doctor.request() as req:}
+            \item \texttt{yield env.timeout(service\_time)}
+            \item Priority handling: \texttt{PriorityResource}
+        \end{itemize}
+        
+        \item \textbf{Data Collection:}
+        \begin{itemize}
+            \item Tracking wait times, queue lengths
+        \end{itemize}
+    \end{enumerate}
+\end{frame}
+
+% ========================================
+% SLIDE 11: EXPERIMENTAL SETUP
+% ========================================
+\begin{frame}{Experimental Design \& Parameters}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \begin{block}{Baseline Parameters}
+            \textcolor{todocolor}{[TODO: Define values]}
+            \begin{itemize}
+                \item $\lambda$ = ? patients/hr
+                \item $\mu$ = ? patients/hr
+                \item $c$ = ? doctors
+                \item Service dist: ?
+                \item Sim duration: ? hrs
+                \item Replications: ?
+            \end{itemize}
+        \end{block}
+        
+        \column{0.5\textwidth}
+        \begin{block}{Experiments}
+            \textcolor{todocolor}{[TODO: List scenarios]}
+            \begin{enumerate}
+                \item Baseline
+                \item Arrival rate sensitivity
+                \item Resource addition
+                \item Variability impact
+            \end{enumerate}
+        \end{block}
+    \end{columns}
+    
+    \vspace{0.5em}
+    \textbf{Data Sources:} \textcolor{todocolor}{[TODO: Real data? Literature? Synthetic?]}
+\end{frame}
+
+% ========================================
+% SLIDE 12: RESULTS - SENSITIVITY ANALYSIS
+% ========================================
+\begin{frame}{Results: Sensitivity to Arrival Rate \& Resources}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \textbf{Experiment 1: Varying $\lambda$}
+        \begin{center}
+            \textcolor{todocolor}{[TODO: Graph of $W_q$ vs. $\lambda$]}
+        \end{center}
+        
+        \textbf{Key Questions:}
+        \begin{itemize}
+            \item Does hockey-stick appear?
+            \item At what $\rho$ does system break?
+        \end{itemize}
+        
+        \column{0.5\textwidth}
+        \textbf{Experiment 2: Resource Addition}
+        \begin{center}
+            \textcolor{todocolor}{[TODO: Bar chart comparing strategies]}
+        \end{center}
+        
+        \textbf{Analysis:}
+        \begin{itemize}
+            \item Add 1 doctor vs. reduce triage time
+            \item Cost-benefit: \$/minute saved
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% ========================================
+% SLIDE 13: VALIDATION & DISTRIBUTIONS
+% ========================================
+\begin{frame}{Model Validation \& Wait Time Distribution}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \textbf{Validation Results:}
+        \begin{center}
+            \textcolor{todocolor}{[TODO: Comparison table]}
+        \end{center}
+        
+        \textbf{Checks:}
+        \begin{itemize}
+            \item Little's Law: $L$ vs. $\lambda W$
+            \item Kingman's formula accuracy
+            \item Confidence intervals
+        \end{itemize}
+        
+        \column{0.5\textwidth}
+        \textbf{Wait Time Histogram:}
+        \begin{center}
+            \textcolor{todocolor}{[TODO: Histogram]}
+        \end{center}
+        
+        \textbf{Analysis:}
+        \begin{itemize}
+            \item Shape: Right-skewed?
+            \item Long tail (>6 hrs)
+            \item Percentiles: 90th, 95th, 99th
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% ========================================
+% SLIDE 14: BOTTLENECK & RECOMMENDATIONS
+% ========================================
+\begin{frame}{Bottleneck Analysis \& Policy Recommendations}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \textbf{Bottleneck Identification:}
+        \begin{center}
+            \textcolor{todocolor}{[TODO: Resource utilization chart]}
+        \end{center}
+        
+        \textbf{Findings:}
+        \begin{itemize}
+            \item Which resource has highest $\rho$?
+            \item Does bottleneck shift under load?
+        \end{itemize}
+        
+        \column{0.5\textwidth}
+        \textbf{Recommendations:}
+        \begin{center}
+            \textcolor{todocolor}{[TODO: Top 3-5 actionable items]}
+        \end{center}
+        
+        \textbf{Example Structure:}
+        \begin{enumerate}
+            \item Optimal $c$ for current $\lambda$
+            \item Target $\rho < ?$
+            \item Focus on variability reduction
+            \item Dynamic staffing by time
+        \end{enumerate}
+    \end{columns}
+\end{frame}
+
+% ========================================
+% SLIDE 15: LIMITATIONS & FUTURE WORK
+% ========================================
+\begin{frame}{Limitations \& Future Research}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \textbf{Model Limitations:}
+        \begin{itemize}
+            \item \textcolor{todocolor}{[TODO: List key assumptions]}
+            \item e.g., No patient reneging
+            \item e.g., Static staff schedules
+            \item e.g., Single department (no transfers)
+            \item e.g., Infinite waiting room
+        \end{itemize}
+        
+        \column{0.5\textwidth}
+        \textbf{Future Extensions:}
+        \begin{itemize}
+            \item \textcolor{todocolor}{[TODO: Improvement ideas]}
+            \item Multi-stage network (ED $\to$ ICU)
+            \item ML-based demand forecasting
+            \item Real-time decision support
+            \item Multi-objective optimization
+        \end{itemize}
+    \end{columns}
+    
+    \vspace{1em}
+    \begin{alertblock}{Impact}
+        \textcolor{todocolor}{[TODO: Potential real-world application of findings]}
+    \end{alertblock}
+\end{frame}
+
+% ========================================
+% SLIDE 16: FINAL SUMMARY
+% ========================================
+\begin{frame}{Summary \& Key Takeaways}
+    \textbf{What We Accomplished:}
+    \begin{enumerate}
+        \item \textbf{Theory:} Formalized healthcare flow as $M/G/c$ system with Kingman's formula
+        \item \textbf{Simulation:} Built DES model capturing complex, real-world dynamics
+        \item \textbf{Analysis:} Identified bottlenecks and optimal operating points
+        \item \textbf{Validation:} \textcolor{todocolor}{[TODO: Did theory match practice?]}
+    \end{enumerate}
+    
+    \vspace{1em}
+    \begin{exampleblock}{Final Takeaway}
+        \textcolor{todocolor}{[TODO: One-sentence conclusion linking theory to results]}
+        
+        \vspace{0.3em}
+        \textit{Example: "Variability reduction proved more cost-effective than capacity expansion, confirming Kingman's theoretical prediction in a realistic ED setting."}
+    \end{exampleblock}
+    
+    \vspace{0.5em}
+    \textbf{Contribution:} Bridges rigorous mathematics with actionable healthcare policy.
+\end{frame}
+
+% ========================================
+% SLIDE 17: Q&A
+% ========================================
+\begin{frame}
+  \centering
+  \Huge \textbf{Thank You}\\
+  \vspace{1em}
+  \large \textbf{Questions?}
+  
+  \vspace{2em}
+  \normalsize
+  Contact: \textcolor{todocolor}{[TODO: Email/GitHub]}
+\end{frame}
+
+\end{document}
